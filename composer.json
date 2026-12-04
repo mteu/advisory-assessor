@@ -34,7 +34,7 @@
 		"ergebnis/composer-normalize": "2.59.0",
 		"ergebnis/phpstan-rules": "2.13.1",
 		"friendsofphp/php-cs-fixer": "3.95.33",
-		"infection/infection": "0.35.12",
+		"infection/infection": "0.35.15",
 		"justinrainbow/json-schema": "6.16.0",
 		"phpstan/extension-installer": "1.4.3",
 		"phpstan/phpstan": "2.2.1",
