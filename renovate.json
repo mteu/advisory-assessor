@@ -19,6 +19,26 @@
 			"rangeStrategy": "pin",
 			"automerge": true,
 			"automergeType": "pr"
+		},
+		{
+			"description": "Widen the PHP constraint for a new PHP release instead of replacing it",
+			"matchDepNames": [
+				"php"
+			],
+			"rangeStrategy": "widen"
+		},
+		{
+			"description": "Update PHPStan, its rule sets and Rector together: Rector and the rule sets require recent PHPStan versions, so separate PRs cannot resolve",
+			"matchPackageNames": [
+				"phpstan/**",
+				"ergebnis/phpstan-rules",
+				"shipmonk/phpstan-rules",
+				"spaze/phpstan-disallowed-calls",
+				"symplify/phpstan-rules",
+				"rector/rector"
+			],
+			"groupName": "PHPStan and Rector",
+			"separateMinorPatch": false
 		}
 	]
 }
