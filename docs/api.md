@@ -30,10 +30,11 @@ VEX and CISA call an `Assessment` a "statement". Here a `Finding` is the raw mat
 
 ## CycloneDX
 
-- [`CycloneDx\CycloneDxVexWriter`](../src/CycloneDx/CycloneDxVexWriter.php): writes assessments as a CycloneDX 1.6 VEX document, or one assessment as a vulnerability object; the single object is written whatever its status, without an `ExportScope`
+- [`CycloneDx\CycloneDxVexWriter`](../src/CycloneDx/CycloneDxVexWriter.php): writes assessments as a CycloneDX 1.6 VEX document, or one assessment as a vulnerability object; the single object is written whatever its status, without an `ExportScope`, but only while it has not expired at the time given
 - [`CycloneDx\ExportScope`](../src/CycloneDx/ExportScope.php): whether `affected` and `under_investigation` assessments may leave; there is no default
 - [`CycloneDx\UnexportableAssessments`](../src/CycloneDx/UnexportableAssessments.php): assessments that name their advisory by no id other tools can read
 - [`CycloneDx\ContradictingAssessments`](../src/CycloneDx/ContradictingAssessments.php): assessments that speak about one advisory on one component
+- [`CycloneDx\ExpiredAssessments`](../src/CycloneDx/ExpiredAssessments.php): assessments that had expired by the time they were to be written
 - [`CycloneDx\CycloneDxVexReader`](../src/CycloneDx/CycloneDxVexReader.php): reads the assessments of a CycloneDX 1.4 to 1.7 VEX document, or rejects it
 - [`CycloneDx\VexReading`](../src/CycloneDx/VexReading.php): the assessments read, and the entries skipped because they claim nothing
 - [`CycloneDx\UnreadableVexDocument`](../src/CycloneDx/UnreadableVexDocument.php): not CycloneDX 1.4 to 1.7 JSON

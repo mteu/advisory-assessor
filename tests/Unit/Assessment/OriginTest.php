@@ -56,6 +56,8 @@ final class OriginTest extends TestCase
     #[TestWith(['main'])]
     #[TestWith(['9396dc'])]
     #[TestWith(['9396dcb; rm -rf /'])]
+    #[TestWith(['not-a-commit-9396dcb'])]
+    #[TestWith(["9396dcb\n"])]
     public function aPipelineOriginRejectsAnythingButACommitHash(string $commit): void
     {
         $this->expectException(\InvalidArgumentException::class);

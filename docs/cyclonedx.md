@@ -26,6 +26,10 @@ How `CycloneDxVexWriter` and `CycloneDxVexReader` map assessments to CycloneDX a
 
 Origin and expiry are never written. CycloneDX has no field for them, and an origin names people.
 
+Because a reader cannot see an expiry, `write()` refuses an assessment that has expired by the document's issue time
+with `ExpiredAssessments`, and `writeVulnerability()` one that has expired by the time you pass it. Leave expired assessments out before writing. Written anyway, they would read as current
+claims, and reading them back would give them a fresh lifetime.
+
 ## Reading
 
 An assessment hides a finding, so the reader rejects anything it cannot read with certainty. The finding stays
