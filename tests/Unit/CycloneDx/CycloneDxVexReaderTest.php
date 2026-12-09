@@ -312,7 +312,7 @@ final class CycloneDxVexReaderTest extends TestCase
     public function refusesALifetimeThatIsNotPositiveOrHasANegativePart(\DateInterval $lifetime): void
     {
         $this->expectException(\InvalidArgumentException::class);
-        $this->expectExceptionMessage('An assessment lifetime has to be positive.');
+        $this->expectExceptionMessageMatches('/^An assessment lifetime has to be positive\.$/');
 
         $this->reader()->read(self::fixture('minimal.json'), self::origin(), $lifetime);
     }
