@@ -240,25 +240,25 @@
         },
         {
             "name": "mteu/sbom-parser",
-            "version": "0.6.1",
+            "version": "0.6.2",
             "source": {
                 "type": "git",
                 "url": "https://github.com/mteu/sbom-parser.git",
-                "reference": "b1aac2a1caa237eb47bfb8316e5e969be030db4c"
+                "reference": "3d5fa07d7b36ee5f87020f5e811d58693fceb08a"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/mteu/sbom-parser/zipball/b1aac2a1caa237eb47bfb8316e5e969be030db4c",
-                "reference": "b1aac2a1caa237eb47bfb8316e5e969be030db4c",
+                "url": "https://api.github.com/repos/mteu/sbom-parser/zipball/3d5fa07d7b36ee5f87020f5e811d58693fceb08a",
+                "reference": "3d5fa07d7b36ee5f87020f5e811d58693fceb08a",
                 "shasum": ""
             },
             "require": {
                 "cuyz/valinor": "^2.4",
-                "php": "~8.3.0 || ~8.4.0 || ~8.5.0"
+                "php": "~8.3.0 || ~8.4.0 || ~8.5.0 || ~8.6.0"
             },
             "require-dev": {
                 "armin/editorconfig-cli": "^2.1",
-                "cyclonedx/cyclonedx-php-composer": "^6.0",
+                "cyclonedx/cyclonedx-php-composer": "^7.0",
                 "ergebnis/composer-normalize": "^2.28",
                 "friendsofphp/php-cs-fixer": "^3.8",
                 "infection/infection": "^0.35.6",
@@ -286,10 +286,10 @@
             "description": "Type-safe parser for CycloneDX Software Bill of Materials (SBOM) JSON files",
             "support": {
                 "issues": "https://github.com/mteu/sbom-parser/issues",
-                "source": "https://github.com/mteu/sbom-parser/tree/0.6.1"
+                "source": "https://github.com/mteu/sbom-parser/tree/0.6.2"
             },
-            "time": "2026-10-28T21:14:35+00:00",
-            "published-time": "2026-10-28T21:15:16+00:00"
+            "time": "2026-12-09T10:09:35+00:00",
+            "published-time": "2026-12-09T10:10:42+00:00"
         },
         {
             "name": "package-url/packageurl-php",
