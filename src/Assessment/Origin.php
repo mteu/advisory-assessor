@@ -30,7 +30,7 @@ final readonly class Origin
 
         // A pipeline assessment hides findings without a person looking, so it
         // has to point at the exact revision that carried it.
-        if ($kind === OriginKind::Pipeline && preg_match('/^[0-9a-f]{7,64}$/i', $commit) !== 1) {
+        if ($kind === OriginKind::Pipeline && preg_match('/^[0-9a-f]{7,64}$/iD', $commit) !== 1) {
             throw new \InvalidArgumentException('An assessment imported by a pipeline has to name the commit it came from.');
         }
     }

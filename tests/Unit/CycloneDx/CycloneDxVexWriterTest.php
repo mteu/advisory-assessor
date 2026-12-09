@@ -16,6 +16,7 @@ namespace mteu\AdvisoryAssessor\Tests\Unit\CycloneDx;
 use mteu\AdvisoryMatcher\Source\PackageRef;
 use mteu\AdvisoryAssessor\CycloneDx\ContradictingAssessments;
 use mteu\AdvisoryAssessor\CycloneDx\CycloneDxVexWriter;
+use mteu\AdvisoryAssessor\CycloneDx\ExpiredAssessments;
 use mteu\AdvisoryAssessor\CycloneDx\ExportScope;
 use mteu\AdvisoryAssessor\CycloneDx\IdentityKind;
 use mteu\AdvisoryAssessor\CycloneDx\UnexportableAssessments;
@@ -41,6 +42,7 @@ use PHPUnit\Framework\TestCase;
 #[CoversClass(CycloneDxVexWriter::class)]
 #[CoversClass(UnexportableAssessments::class)]
 #[CoversClass(ContradictingAssessments::class)]
+#[CoversClass(ExpiredAssessments::class)]
 #[CoversClass(VulnerabilityId::class)]
 #[CoversClass(IdentityKind::class)]
 final class CycloneDxVexWriterTest extends TestCase
@@ -353,7 +355,32 @@ final class CycloneDxVexWriterTest extends TestCase
 
         $this->writer()->writeVulnerability(
             AssessmentBuilder::falsePositive(self::advisory(advisoryId: '', cve: '', remoteId: ''), self::PURL),
+            new \DateTimeImmutable(AssessmentBuilder::ISSUED_AT),
         );
+    }
+
+    #[Test]
+    public function refusesAnExpiredAssessmentAsASingleVulnerabilityToo(): void
+    {
+        $expired = AssessmentBuilder::notAffected(self::advisory(), self::PURL, expiresAt: '2026-10-02T00:00:00+00:00');
+
+        try {
+            $this->writer()->writeVulnerability($expired, new \DateTimeImmutable('2026-10-02T00:00:00+00:00'));
+            self::fail('An expired assessment was written as a current claim.');
+        } catch (ExpiredAssessments $exception) {
+            self::assertSame([$expired], $exception->assessments);
+        }
+    }
+
+    #[Test]
+    public function writesASingleAssessmentUntilItExpires(): void
+    {
+        $json = $this->writer()->writeVulnerability(
+            AssessmentBuilder::notAffected(self::advisory(), self::PURL, expiresAt: '2026-10-02T00:00:00+00:00'),
+            new \DateTimeImmutable('2026-10-01T23:59:59+00:00'),
+        );
+
+        self::assertSame(self::CVE, self::decode($json)['id']);
     }
 
     #[Test]
@@ -362,6 +389,60 @@ final class CycloneDxVexWriterTest extends TestCase
         $hashOnly = AssessmentBuilder::affected(self::advisory(advisoryId: '', cve: '', remoteId: ''), self::PURL);
 
         $json = $this->writer()->write([$hashOnly], ExportScope::ResolvedOnly, VexDocumentMetadataBuilder::build());
+
+        self::assertSame([], self::listAt(self::decode($json), 'vulnerabilities'));
+    }
+
+    #[Test]
+    public function refusesAnAssessmentThatExpiresWhenTheDocumentIsIssued(): void
+    {
+        $expired = AssessmentBuilder::notAffected(self::advisory(), self::PURL, expiresAt: VexDocumentMetadataBuilder::ISSUED_AT);
+
+        try {
+            $this->writer()->write([$expired], ExportScope::All, VexDocumentMetadataBuilder::build());
+            self::fail('An expired assessment was written as a current claim.');
+        } catch (ExpiredAssessments $exception) {
+            self::assertSame([$expired], $exception->assessments);
+            self::assertEquals(new \DateTimeImmutable(VexDocumentMetadataBuilder::ISSUED_AT), $exception->writtenAt);
+            self::assertSame('1 assessment(s) had expired by 2026-10-08T12:30:00+00:00, when they were to be written.', $exception->getMessage());
+        }
+    }
+
+    #[Test]
+    public function namesOnlyTheExpiredAssessmentsInTheOrderGiven(): void
+    {
+        $kernelExpired = AssessmentBuilder::notAffected(self::advisory(), self::PURL, expiresAt: '2026-10-02T00:00:00+00:00');
+        $psr7Current = AssessmentBuilder::notAffected(self::advisory(), self::OTHER_PURL, expiresAt: '2026-10-08T12:30:01+00:00');
+        $psr7Expired = AssessmentBuilder::affected(self::advisory(cve: 'CVE-2026-9999', remoteId: ''), self::OTHER_PURL, expiresAt: '2026-10-05T00:00:00+00:00');
+
+        try {
+            $this->writer()->write([$kernelExpired, $psr7Current, $psr7Expired], ExportScope::All, VexDocumentMetadataBuilder::build());
+            self::fail('Expired assessments were written as current claims.');
+        } catch (ExpiredAssessments $exception) {
+            self::assertSame([$kernelExpired, $psr7Expired], $exception->assessments);
+        }
+    }
+
+    #[Test]
+    public function writesAnAssessmentThatExpiresAfterTheDocumentIsIssued(): void
+    {
+        $json = $this->writer()->write(
+            [AssessmentBuilder::notAffected(self::advisory(), self::PURL, expiresAt: '2026-10-08T12:30:01+00:00')],
+            ExportScope::All,
+            VexDocumentMetadataBuilder::build(),
+        );
+
+        self::assertCount(1, self::listAt(self::decode($json), 'vulnerabilities'));
+    }
+
+    #[Test]
+    public function ignoresExpiredAssessmentsTheScopeLeavesOut(): void
+    {
+        $json = $this->writer()->write(
+            [AssessmentBuilder::affected(self::advisory(), self::PURL, expiresAt: '2026-10-02T00:00:00+00:00')],
+            ExportScope::ResolvedOnly,
+            VexDocumentMetadataBuilder::build(),
+        );
 
         self::assertSame([], self::listAt(self::decode($json), 'vulnerabilities'));
     }
@@ -589,7 +670,10 @@ final class CycloneDxVexWriterTest extends TestCase
     #[Test]
     public function writesASingleAssessmentAsTheVulnerabilityObjectToPasteIntoARepository(): void
     {
-        $json = $this->writer()->writeVulnerability(AssessmentBuilder::notAffected(self::advisory(), self::PURL));
+        $json = $this->writer()->writeVulnerability(
+            AssessmentBuilder::notAffected(self::advisory(), self::PURL),
+            new \DateTimeImmutable(AssessmentBuilder::ISSUED_AT),
+        );
 
         $expected = <<<'JSON'
             {
