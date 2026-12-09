@@ -63,12 +63,14 @@ final readonly class CycloneDxVexReader
      * @param \DateInterval|null $lifetime how long an assessment holds after it was issued; null for never
      * @throws UnreadableVexDocument
      * @throws RejectedVexEntries
-     * @throws \InvalidArgumentException when the lifetime is not positive
+     * @throws \InvalidArgumentException when the lifetime is not positive or has a negative part
      */
     public function read(string $json, Origin $origin, ?\DateInterval $lifetime): VexReading
     {
         $now = $this->clock->now();
-        if ($lifetime !== null && $now->add($lifetime) <= $now) {
+        // A part like the -30 days of '1 month -30 days' can make the lifetime end before
+        // an older assessment was issued, so it would fail mid-read instead of here.
+        if ($lifetime !== null && (self::hasNegativePart($lifetime) || $now->add($lifetime) <= $now)) {
             throw new \InvalidArgumentException('An assessment lifetime has to be positive.');
         }
 
@@ -490,5 +492,10 @@ final readonly class CycloneDxVexReader
         }
 
         return $values;
+    }
+
+    private static function hasNegativePart(\DateInterval $lifetime): bool
+    {
+        return min($lifetime->y, $lifetime->m, $lifetime->d, $lifetime->h, $lifetime->i, $lifetime->s, $lifetime->f) < 0;
     }
 }

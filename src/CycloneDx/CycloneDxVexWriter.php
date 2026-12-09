@@ -29,7 +29,8 @@ use mteu\AdvisoryMatcher\Source\PackageRef;
  * is repeated with its purl.
  *
  * Origin and expiry are not written. CycloneDX has no field for them, and an
- * origin names people.
+ * origin names people. Because a reader cannot see an expiry, an assessment
+ * that has expired by the time the document is issued is refused.
  *
  * @phpstan-type Source array{name: string, url: string}
  * @phpstan-type Reference array{id: string, source: Source}
@@ -67,6 +68,7 @@ final readonly class CycloneDxVexWriter
     /**
      * @param list<Assessment> $assessments
      * @throws UnexportableAssessments
+     * @throws ExpiredAssessments
      * @throws ContradictingAssessments
      * @throws \InvalidArgumentException when the document is issued before an assessment it carries
      */
@@ -78,6 +80,7 @@ final readonly class CycloneDxVexWriter
         ));
 
         $this->rejectUnexportable($included);
+        $this->rejectExpiredAt($document->issuedAt, $included);
         $this->rejectContradictingAssessments($included);
         $this->rejectIssueTimeBeforeNewestAssessment($document, $included);
 
@@ -103,10 +106,12 @@ final readonly class CycloneDxVexWriter
      * into the VEX it keeps in its repository.
      *
      * @throws UnexportableAssessments
+     * @throws ExpiredAssessments
      */
-    public function writeVulnerability(Assessment $assessment): string
+    public function writeVulnerability(Assessment $assessment, \DateTimeImmutable $now): string
     {
         $this->rejectUnexportable([$assessment]);
+        $this->rejectExpiredAt($now, [$assessment]);
 
         return $this->encode($this->buildVulnerability($assessment));
     }
@@ -124,6 +129,22 @@ final readonly class CycloneDxVexWriter
 
         if ($unexportable !== []) {
             throw new UnexportableAssessments($unexportable);
+        }
+    }
+
+    /**
+     * @param list<Assessment> $assessments
+     * @throws ExpiredAssessments
+     */
+    private function rejectExpiredAt(\DateTimeImmutable $writtenAt, array $assessments): void
+    {
+        $expired = array_values(array_filter(
+            $assessments,
+            static fn (Assessment $assessment): bool => $assessment->isExpiredAt($writtenAt),
+        ));
+
+        if ($expired !== []) {
+            throw new ExpiredAssessments($expired, $writtenAt);
         }
     }
 

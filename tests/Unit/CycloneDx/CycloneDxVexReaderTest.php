@@ -119,13 +119,22 @@ final class CycloneDxVexReaderTest extends TestCase
     /**
      * @return iterable<string, array{\DateInterval}>
      */
-    public static function nonPositiveLifetimes(): iterable
+    public static function unusableLifetimes(): iterable
     {
         yield 'zero' => [new \DateInterval('PT0S')];
 
         $negative = new \DateInterval('P1D');
         $negative->invert = 1;
         yield 'negative' => [$negative];
+
+        // Each is positive at the reader's clock but carries one negative part.
+        yield 'a negative year' => [\DateInterval::createFromDateString('13 months -1 year')];
+        yield 'negative months' => [\DateInterval::createFromDateString('1 year -11 months')];
+        yield 'negative days' => [\DateInterval::createFromDateString('1 month -30 days')];
+        yield 'negative hours' => [\DateInterval::createFromDateString('1 day -23 hours')];
+        yield 'negative minutes' => [\DateInterval::createFromDateString('1 hour -59 minutes')];
+        yield 'negative seconds' => [\DateInterval::createFromDateString('1 minute -59 seconds')];
+        yield 'negative microseconds' => [\DateInterval::createFromDateString('1 second -1 microsecond')];
     }
 
     #[Test]
@@ -299,10 +308,11 @@ final class CycloneDxVexReaderTest extends TestCase
     }
 
     #[Test]
-    #[DataProvider('nonPositiveLifetimes')]
-    public function refusesALifetimeThatIsNotPositive(\DateInterval $lifetime): void
+    #[DataProvider('unusableLifetimes')]
+    public function refusesALifetimeThatIsNotPositiveOrHasANegativePart(\DateInterval $lifetime): void
     {
         $this->expectException(\InvalidArgumentException::class);
+        $this->expectExceptionMessageMatches('/^An assessment lifetime has to be positive\.$/');
 
         $this->reader()->read(self::fixture('minimal.json'), self::origin(), $lifetime);
     }
@@ -346,6 +356,21 @@ final class CycloneDxVexReaderTest extends TestCase
         self::assertSame(
             array_map(static fn (int $index, string $ref): array => [$index, $ref, RejectionReason::Duplicate], array_keys($expectedRefs), $expectedRefs),
             array_map(static fn (RejectedVexEntry $entry): array => [$entry->index, $entry->ref, $entry->reason], $entries),
+        );
+    }
+
+    #[Test]
+    public function rejectsDuplicatesThatFollowAClaimOnAnotherAdvisory(): void
+    {
+        $entries = $this->readRejected(self::documentClaiming([
+            [self::KERNEL, 'CVE-2026-0001'],
+            [self::KERNEL, 'CVE-2026-1234'],
+            [self::KERNEL, 'CVE-2026-1234'],
+        ]));
+
+        self::assertSame(
+            [[1, RejectionReason::Duplicate], [2, RejectionReason::Duplicate]],
+            array_map(static fn (RejectedVexEntry $entry): array => [$entry->index, $entry->reason], $entries),
         );
     }
 

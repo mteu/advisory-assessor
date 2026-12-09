@@ -44,6 +44,14 @@ final class OriginTest extends TestCase
     }
 
     #[Test]
+    public function aPipelineOriginAcceptsACommitHashInUppercase(): void
+    {
+        $origin = Origin::pipeline('gitlab-ci', '9396DCBA47388945EAD289E5574AE1C862B26073');
+
+        self::assertSame('9396DCBA47388945EAD289E5574AE1C862B26073', $origin->commit);
+    }
+
+    #[Test]
     public function anOriginHasToNameSomebody(): void
     {
         $this->expectException(\InvalidArgumentException::class);
@@ -56,6 +64,8 @@ final class OriginTest extends TestCase
     #[TestWith(['main'])]
     #[TestWith(['9396dc'])]
     #[TestWith(['9396dcb; rm -rf /'])]
+    #[TestWith(['not-a-commit-9396dcb'])]
+    #[TestWith(["9396dcb\n"])]
     public function aPipelineOriginRejectsAnythingButACommitHash(string $commit): void
     {
         $this->expectException(\InvalidArgumentException::class);
