@@ -224,6 +224,54 @@ final class AssessmentMatcherTest extends TestCase
     }
 
     #[Test]
+    public function aRescoredAcceptanceSurfacesTheFindingAnotherAssessmentWouldHide(): void
+    {
+        $assessed = $this->advisory(severity: Severity::Medium);
+        $rescored = $this->advisory(severity: Severity::Critical);
+
+        $resolution = $this->matcher()->resolve(
+            $this->finding($rescored),
+            [
+                AssessmentBuilder::notAffected($assessed, self::INSTALLED),
+                AssessmentBuilder::affected($assessed, self::INSTALLED),
+            ],
+        );
+
+        self::assertSame([], $resolution->covering);
+        self::assertFalse($resolution->isHidden());
+    }
+
+    /**
+     * @return iterable<string, array{Assessment}>
+     */
+    public static function outgrownAcceptancesThatNoLongerApply(): iterable
+    {
+        $medium = AdvisoryBuilder::build(severity: Severity::Medium);
+
+        yield 'expired' => [AssessmentBuilder::affected($medium, self::INSTALLED, expiresAt: '2026-10-08T00:00:00+00:00')];
+        yield 'made for another version' => [AssessmentBuilder::affected($medium, 'pkg:composer/vendor/package@1.4.1')];
+        yield 'made for another advisory' => [
+            AssessmentBuilder::affected(AdvisoryBuilder::build(advisoryId: 'PKSA-9999-9999-9999', severity: Severity::Medium), self::INSTALLED),
+        ];
+    }
+
+    #[Test]
+    #[DataProvider('outgrownAcceptancesThatNoLongerApply')]
+    public function anOutgrownAcceptanceThatNoLongerAppliesLeavesTheOtherAssessmentsInCharge(Assessment $acceptance): void
+    {
+        $rescored = $this->advisory(severity: Severity::Critical);
+
+        $resolution = $this->matcher()->resolve(
+            $this->finding($rescored),
+            [$acceptance, AssessmentBuilder::notAffected($this->advisory(), self::INSTALLED)],
+        );
+
+        self::assertCount(1, $resolution->covering);
+        self::assertSame(Status::NotAffected, $resolution->covering[0]->status);
+        self::assertTrue($resolution->isHidden());
+    }
+
+    #[Test]
     #[Group('performance')]
     public function resolvesThousandsOfFindingsAgainstThousandsOfAssessmentsQuickly(): void
     {

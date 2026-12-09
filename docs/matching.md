@@ -26,6 +26,12 @@ The most alarming one decides, in this order:
 
 An `under_investigation` assessment never hides a finding.
 
+An `affected` assessment whose accepted severity the advisory has outgrown overrides all of them. It no longer covers
+the finding, and no other assessment hides it either. Accepting a medium is not accepting the critical it was re-scored
+to, even when a stale `not_affected` or a second VEX entry under another alias still names the advisory. This holds only
+while that acceptance would otherwise apply: an expired one, or one made for another version or another advisory,
+leaves the others in charge.
+
 A newer assessment does not replace an older one. The date does not matter: a later `not_affected` does not override
 an earlier `under_investigation`. Retire the old assessment when you make a new one about the same advisory and
 component.

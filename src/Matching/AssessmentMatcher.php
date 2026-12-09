@@ -45,10 +45,20 @@ final readonly class AssessmentMatcher
         $now = $this->clock->now();
         $findingIdentities = AdvisoryFingerprint::identitiesOf($finding->advisory);
 
-        $covering = array_values(array_filter(
-            $assessments,
-            fn (Assessment $assessment): bool => $this->coversAt($assessment, $finding, $findingIdentities, $now),
-        ));
+        $covering = [];
+        foreach ($assessments as $assessment) {
+            if (!$this->appliesAt($assessment, $finding, $findingIdentities, $now)) {
+                continue;
+            }
+
+            // An acceptance the advisory has outgrown surfaces the finding. Letting
+            // another assessment hide it instead would undo the re-score check.
+            if ($this->exceedsAcceptedSeverity($assessment, $finding)) {
+                return new Resolution($finding, []);
+            }
+
+            $covering[] = $assessment;
+        }
 
         usort(
             $covering,
@@ -63,16 +73,23 @@ final readonly class AssessmentMatcher
      */
     private function coversAt(Assessment $assessment, Finding $finding, array $findingIdentities, \DateTimeImmutable $now): bool
     {
+        return $this->appliesAt($assessment, $finding, $findingIdentities, $now)
+            && !$this->exceedsAcceptedSeverity($assessment, $finding);
+    }
+
+    /**
+     * Whether the assessment is in force and was made about this finding, whatever it decided.
+     *
+     * @param list<string> $findingIdentities
+     */
+    private function appliesAt(Assessment $assessment, Finding $finding, array $findingIdentities, \DateTimeImmutable $now): bool
+    {
         if ($assessment->isExpiredAt($now)) {
             return false;
         }
 
         // The version changed.
         if (!$assessment->component->equals($finding->component)) {
-            return false;
-        }
-
-        if ($this->exceedsAcceptedSeverity($assessment, $finding)) {
             return false;
         }
 
